@@ -4,40 +4,58 @@ if (!defined('MY_APP')) {
     die('Akses langsung tidak diperbolehkan!');
 }
 
+// Proses form tambah anggota
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $nama_lengkap = $_POST['nama_lengkap'];
-    $alamat = $_POST['alamat'];
-    $no_telepon = $_POST['no_telepon'];
-    $email = $_POST['email'];
-    $password = md5($_POST['password']); // langsung disini, jadi post akan dirubah ke md5 baru dijadikan variable $password
 
-    // proses upload foto
-    $foto_profil = null;  
+    // Ambil input dari form
+    $nama_lengkap = trim($_POST['nama_lengkap']);
+    $alamat       = trim($_POST['alamat']);
+    $no_telepon   = trim($_POST['no_telepon']);
+    $email        = trim($_POST['email']);
+    $password     = md5($_POST['password']); // enkripsi sederhana
+
+    // --- Proses upload foto profil ---
+    $foto_profil = null;
     if (!empty($_FILES['foto_profil']['name'])) {
-        $target_dir = "uploads/users/"; 
-        $file_name = time() . '-' . basename($_FILES['foto_profil']['name']); 
-        $target_file = $target_dir . $file_name; 
-        // proses upload
+        $target_dir = "uploads/users/";
+
+        // Jika folder belum ada, buat otomatis
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0777, true);
+        }
+
+        // Nama file unik (pakai timestamp)
+        $file_name = time() . '-' . basename($_FILES['foto_profil']['name']);
+        $target_file = $target_dir . $file_name;
+
+        // Pindahkan file dari tmp ke folder tujuan
         if (move_uploaded_file($_FILES['foto_profil']['tmp_name'], $target_file)) {
             $foto_profil = $file_name;
         }
     }
 
-    // proses masuk ke database.
-    $sql = "INSERT INTO anggota (nama_lengkap, email, password, alamat, no_telepon, foto_profil) VALUES (?, ?, ?, ?, ?, ?)";
+    // --- Simpan data ke database ---
+    $sql = "INSERT INTO anggota (nama_lengkap, email, password, alamat, no_telepon, foto_profil)
+            VALUES (?, ?, ?, ?, ?, ?)";
+
     if ($stmt = $mysqli->prepare($sql)) {
         $stmt->bind_param("ssssss", $nama_lengkap, $email, $password, $alamat, $no_telepon, $foto_profil);
+
         if ($stmt->execute()) {
-            $pesan = "Anggota dengan nama  $nama_lengkap  berhasil ditambahkan.";
+            $pesan = "✅ Anggota <strong>$nama_lengkap</strong> berhasil ditambahkan.";
         } else {
-            $pesan_error = "Gagal menambahkan anggota.";
+            $pesan_error = "❌ Gagal menambahkan anggota. Error: " . $stmt->error;
         }
         $stmt->close();
+    } else {
+        $pesan_error = "❌ Prepare gagal: " . $mysqli->error;
     }
 }
-
 ?>
-          
+
+<!-- ====================== -->
+<!-- Halaman HTML / Form -->
+<!-- ====================== -->
 
 <div class="container-fluid px-4">
     <h1 class="mt-4">Anggota</h1>
@@ -45,21 +63,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <li class="breadcrumb-item active">Tambah Anggota</li>
     </ol>
 
+    <!-- Tampilkan pesan sukses atau error -->
     <?php if (!empty($pesan)) : ?>
         <div class="alert alert-success" role="alert">
-            <?= htmlspecialchars($pesan) ?>
+            <?= $pesan ?>
         </div>
     <?php endif ?>
 
     <?php if (!empty($pesan_error)) : ?>
         <div class="alert alert-danger" role="alert">
-            <?= htmlspecialchars($pesan_error) ?>
+            <?= $pesan_error ?>
         </div>
     <?php endif ?>
 
+    <!-- Form tambah anggota -->
     <div class="card mb-4">
         <div class="card-body">
             <form method="post" enctype="multipart/form-data">
+
                 <div class="mb-3">
                     <label for="nama_lengkap" class="form-label">Nama Lengkap</label>
                     <input type="text" name="nama_lengkap" class="form-control" id="nama_lengkap" required>
@@ -87,11 +108,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <div class="mb-3">
                     <label for="foto_profil" class="form-label">Foto Profil</label>
-                    <input type="file" name="foto_profil" class="form-control" id="foto_profil">
+                    <input type="file" name="foto_profil" class="form-control" id="foto_profil" accept="image/*">
                 </div>
 
                 <button type="submit" class="btn btn-primary">Simpan</button>
+                <a href="index.php?hal=daftar_anggota" class="btn btn-secondary">Kembali</a>
             </form>
         </div>
-    </div>
-</div>
+    </div></div>

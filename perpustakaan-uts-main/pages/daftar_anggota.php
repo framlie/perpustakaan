@@ -12,10 +12,10 @@ if (!$result) {
     die("QUERY Error: " . $mysqli->error);
 }
 ?>
-
 <div class="container-fluid px-4">
     <h1 class="mt-4">Anggota</h1>
     <ol class="breadcrumb mb-4">
+
         <li class="breadcrumb-item active">Daftar Anggota</li>
     </ol>
 
@@ -32,6 +32,7 @@ if (!$result) {
                         <th>Alamat</th>
                         <th>No Telepon</th>
                         <th>Action</th>
+                  
                     </tr>
                 </thead>
                 <tbody>

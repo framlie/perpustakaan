@@ -10,28 +10,33 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $penerbit     = $_POST['penerbit'];
     $tahun_terbit = $_POST['tahun_terbit'];
     $stok         = $_POST['stok'];
+    $cover_buku   = null; // nilai awal
 
-    // Proses upload cover
-    $cover_name = null;
+    // Proses upload cover buku
     if (!empty($_FILES['cover']['name'])) {
-        $target_dir  = "uploads/buku";
-        $file_name   = time() . '_' . basename($_FILES['cover']['name']);
+        $target_dir = "uploads/buku/";
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0777, true); // buat folder jika belum ada
+        }
+
+        $file_name = time() . '_' . basename($_FILES['cover']['name']);
         $target_file = $target_dir . $file_name;
 
         if (move_uploaded_file($_FILES['cover']['tmp_name'], $target_file)) {
-            $cover_name = $file_name;
+            $cover_buku = $file_name;
         }
     }
 
     // Proses insert ke database
-    $sql  = "INSERT INTO buku (judul, penulis, penerbit, tahun_terbit, stok, cover_buku) VALUES (?, ?, ?, ?, ?, ?)";
+    $sql  = "INSERT INTO buku (judul, penulis, penerbit, tahun_terbit, stok, cover_buku)
+             VALUES (?, ?, ?, ?, ?, ?)";
     $stmt = $mysqli->prepare($sql);
-    $stmt->bind_param("ssssss", $judul, $penulis, $penerbit, $tahun_terbit, $stok, $cover_name);
+    $stmt->bind_param("ssssss", $judul, $penulis, $penerbit, $tahun_terbit, $stok, $cover_buku);
 
     if ($stmt->execute()) {
         $id_buku = $stmt->insert_id;
 
-        // Proses kategori
+        // Proses kategori (jika ada)
         if (!empty($_POST['kategori'])) {
             $stmt_kat = $mysqli->prepare("INSERT INTO buku_kategori (id_buku, id_kategori) VALUES (?, ?)");
             foreach ($_POST['kategori'] as $id_kategori) {
@@ -41,9 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $stmt_kat->close();
         }
 
-        $pesan = "Buku berhasil ditambahkan.";
+        $pesan = "✅ Buku berhasil ditambahkan.";
     } else {
-        $pesan_error = "Gagal menambahkan buku.";
+        $pesan_error = "❌ Gagal menambahkan buku: " . $stmt->error;
     }
 
     $stmt->close();
